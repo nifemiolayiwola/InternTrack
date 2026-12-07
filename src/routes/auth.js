@@ -30,11 +30,11 @@ router.post('/register', async (req, res) => {
         }
 
         if (
-            password.length < 7 ||
+            password.length < 8 ||
             Buffer.byteLength(password, 'utf8') > 72
         ) {
             return res.status(400).json({
-                message: 'Password must contain at least 7 characters and at most 72 bytes.'
+                message: 'Password must contain at least 8 characters and at most 72 bytes.'
             });
         }
 
