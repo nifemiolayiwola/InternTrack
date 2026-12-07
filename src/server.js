@@ -2,16 +2,42 @@ require('dotenv').config();
 
 const express = require('express');
 const path = require('path');
+const session = require('express-session');
+const PgSession = require('connect-pg-simple')(session);
+
 const pool = require('./db');
+const authRoutes = require('./routes/auth');
 
 const app = express();
+
+if (!process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET is required.');
+}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use(session({
+    store: new PgSession({
+        pool: pool,
+        createTableIfMissing: true
+    }),
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000
+    }
+}));
+
 app.use(express.static(
     path.join(__dirname, '../public')
 ));
+
+app.use('/api/auth', authRoutes);
 
 app.get('/api/health', async (req, res) => {
     try {
@@ -22,6 +48,7 @@ app.get('/api/health', async (req, res) => {
             message: 'InternTrack server is running',
             database: 'Connected'
         });
+
     } catch (error) {
         console.error(error.message);
 
