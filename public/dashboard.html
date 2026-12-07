@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | InternTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <nav>
+        <div class="logo">InternTrack</div>
+        <div>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="#" id="logoutButton">Logout</a>
+        </div>
+    </nav>
+
+    <main class="dashboard" id="dashboard" hidden>
+        <h1>Welcome to InternTrack</h1>
+        <p id="userEmail"></p>
+
+        <h2>Application Overview</h2>
+
+        <p>Your internship applications and progress
+            will appear here.</p>
+
+        <div class="dashboard-cards">
+
+            <div class="stat-card">
+                <h3>Total Applications</h3>
+                <p>--</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Applied</h3>
+                <p>--</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Interviewing</h3>
+                <p>--</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Offered</h3>
+                <p>--</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Rejected</h3>
+                <p>--</p>
+            </div>
+
+        </div>
+
+        <p>Application management features are coming soon.</p>
+    </main>
+
+    <p id="message" role="status"></p>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/auth/me');
+
+                if (response.status === 401) {
+                    window.location.replace('login.html');
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Unable to load account');
+                }
+
+                const data = await response.json();
+                const user = data.user || data;
+
+                document.getElementById('userEmail')
+                    .textContent = 'Logged in as: ' + user.email;
+
+                document.getElementById('dashboard').hidden = false;
+
+            } catch (error) {
+                document.getElementById('message').textContent =
+                    'Unable to load your account.';
+            }
+        }
+
+        document.getElementById('logoutButton')
+            .addEventListener('click', async (event) => {
+                event.preventDefault();
+
+                try {
+                    const response = await fetch('/api/auth/logout', {
+                        method: 'POST'
+                    });
+
+                    if (response.ok) {
+                        window.location.replace('login.html');
+                    } else {
+                        throw new Error('Logout failed');
+                    }
+
+                } catch (error) {
+                    document.getElementById('message').textContent =
+                        'Unable to log out. Please try again.';
+                }
+            });
+
+        loadDashboard();
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                document.getElementById('dashboard').hidden = true;
+                loadDashboard();
+            }
+        });
+    </script>
+
+</body>
+</html>
