@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,34 +23,33 @@
 
         <h2>Application Overview</h2>
 
-        <p>Your internship applications and progress
-            will appear here.</p>
+        <p>Track your internship applications and progress.</p>
 
         <div class="dashboard-cards">
 
             <div class="stat-card">
                 <h3>Total Applications</h3>
-                <p>--</p>
+                <p id="totalApplications">--</p>
             </div>
 
             <div class="stat-card">
                 <h3>Applied</h3>
-                <p>--</p>
+                <p id="appliedCount">--</p>
             </div>
 
             <div class="stat-card">
                 <h3>Interviewing</h3>
-                <p>--</p>
+                <p id="interviewingCount">--</p>
             </div>
 
             <div class="stat-card">
                 <h3>Offered</h3>
-                <p>--</p>
+                <p id="offeredCount">--</p>
             </div>
 
             <div class="stat-card">
                 <h3>Rejected</h3>
-                <p>--</p>
+                <p id="rejectedCount">--</p>
             </div>
 
         </div>
@@ -61,6 +61,9 @@
 
     <script>
         async function loadDashboard() {
+            const message = document.getElementById('message');
+            message.textContent = '';
+
             try {
                 const response = await fetch('/api/auth/me');
 
@@ -79,11 +82,41 @@
                 document.getElementById('userEmail')
                     .textContent = 'Logged in as: ' + user.email;
 
+                const summaryResponse = await fetch(
+                    '/api/dashboard/summary'
+                );
+
+                if (summaryResponse.status === 401) {
+                    window.location.replace('login.html');
+                    return;
+                }
+
+                if (!summaryResponse.ok) {
+                    throw new Error('Unable to load statistics');
+                }
+
+                const summary = await summaryResponse.json();
+
+                document.getElementById('totalApplications')
+                    .textContent = summary.total_applications;
+
+                document.getElementById('appliedCount')
+                    .textContent = summary.applied_count;
+
+                document.getElementById('interviewingCount')
+                    .textContent = summary.interviewing_count;
+
+                document.getElementById('offeredCount')
+                    .textContent = summary.offered_count;
+
+                document.getElementById('rejectedCount')
+                    .textContent = summary.rejected_count;
+
                 document.getElementById('dashboard').hidden = false;
 
             } catch (error) {
-                document.getElementById('message').textContent =
-                    'Unable to load your account.';
+                message.textContent =
+                    'Unable to load your dashboard. Please try again.';
             }
         }
 
