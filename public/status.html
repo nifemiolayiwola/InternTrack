@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Status Tracking | InternTrack</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav>
+        <div class="logo">InternTrack</div>
+
+        <div>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="status.html">Status Tracking</a>
+        </div>
+    </nav>
+
+    <main class="dashboard">
+
+        <h1>Application Status Tracking</h1>
+
+        <p>Update your internship application status
+           and view previous changes.</p>
+
+        <p id="message" role="status"></p>
+
+        <div id="applications"></div>
+
+        <h2>Status History</h2>
+
+        <div id="history">
+            Select an application to view its history.
+        </div>
+
+    </main>
+
+    <script>
+
+        const statuses = [
+            'Applied',
+            'Interviewing',
+            'Offered',
+            'Rejected'
+        ];
+
+        const message = document.getElementById('message');
+
+        async function loadApplications() {
+            try {
+                const response = await fetch(
+                    '/api/status/applications'
+                );
+
+                if (response.status === 401) {
+                    window.location.replace('login.html');
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Unable to load applications');
+                }
+
+                const applications = await response.json();
+
+                const container =
+                    document.getElementById('applications');
+
+                container.replaceChildren();
+
+                if (applications.length === 0) {
+                    container.textContent =
+                        'No internship applications found.';
+                    return;
+                }
+
+                applications.forEach(application => {
+
+                    const card = document.createElement('div');
+                    card.className = 'stat-card';
+                    card.style.marginBottom = '20px';
+
+                    const title = document.createElement('h3');
+
+                    title.textContent =
+                        application.company_name + ' — ' +
+                        application.position_title;
+
+                    const current = document.createElement('p');
+
+                    current.textContent =
+                        'Current status: ' + application.status;
+
+                    const select = document.createElement('select');
+
+                    select.setAttribute(
+                        'aria-label',
+                        'New application status'
+                    );
+
+                    statuses.forEach(status => {
+                        const option =
+                            document.createElement('option');
+
+                        option.value = status;
+                        option.textContent = status;
+
+                        option.selected =
+                            status === application.status;
+
+                        select.appendChild(option);
+                    });
+
+                    const updateButton =
+                        document.createElement('button');
+
+                    updateButton.textContent = 'Update Status';
+
+                    updateButton.addEventListener('click', () => {
+                        updateStatus(
+                            application.id,
+                            select.value
+                        );
+                    });
+
+                    const historyButton =
+                        document.createElement('button');
+
+                    historyButton.textContent = 'View History';
+
+                    historyButton.addEventListener('click', () => {
+                        loadHistory(application.id);
+                    });
+
+                    card.append(
+                        title,
+                        current,
+                        select,
+                        updateButton,
+                        historyButton
+                    );
+
+                    container.appendChild(card);
+                });
+
+            } catch (error) {
+                message.textContent =
+                    'Unable to load applications.';
+            }
+        }
+
+        async function updateStatus(id, status) {
+            try {
+                const response = await fetch(
+                    '/api/status/' + id,
+                    {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ status })
+                    }
+                );
+
+                if (response.status === 401) {
+                    window.location.replace('login.html');
+                    return;
+                }
+
+                const data = await response.json();
+
+                message.textContent = data.message;
+
+                if (response.ok) {
+                    await loadApplications();
+                    await loadHistory(id);
+                }
+
+            } catch (error) {
+                message.textContent =
+                    'Unable to update application status.';
+            }
+        }
+
+        async function loadHistory(id) {
+            try {
+                const response = await fetch(
+                    '/api/status/' + id + '/history'
+                );
+
+                if (response.status === 401) {
+                    window.location.replace('login.html');
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Unable to load history');
+                }
+
+                const history = await response.json();
+
+                const container =
+                    document.getElementById('history');
+
+                container.replaceChildren();
+
+                if (history.length === 0) {
+                    container.textContent =
+                        'No status changes recorded.';
+                    return;
+                }
+
+                history.forEach(change => {
+                    const entry = document.createElement('p');
+
+                    entry.textContent =
+                        change.previous_status + ' → ' +
+                        change.new_status + ' | ' +
+                        new Date(change.change_date)
+                            .toLocaleString();
+
+                    container.appendChild(entry);
+                });
+
+            } catch (error) {
+                message.textContent =
+                    'Unable to load status history.';
+            }
+        }
+
+        loadApplications();
+
+    </script>
+
+</body>
+</html>
