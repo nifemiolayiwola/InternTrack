@@ -15,10 +15,11 @@
 
     <nav>
         <div class="logo">InternTrack</div>
-
         <div>
             <a href="dashboard.html">Dashboard</a>
+            <a href="applications.html">Applications</a>
             <a href="status.html">Status Tracking</a>
+            <a href="#" id="logoutButton">Logout</a>
         </div>
     </nav>
 
@@ -235,6 +236,25 @@
         }
 
         loadApplications();
+        document.getElementById('logoutButton')
+            .addEventListener('click', async (event) => {
+                event.preventDefault();
+
+                try {
+                    const response = await fetch('/api/auth/logout', {
+                        method: 'POST'
+                    });
+
+                    if (response.ok) {
+                        window.location.replace('login.html');
+                    } else {
+                        throw new Error('Logout failed');
+                    }
+
+                } catch (error) {
+                    alert('Unable to log out. Please try again.');
+                }
+            });
 
     </script>
 

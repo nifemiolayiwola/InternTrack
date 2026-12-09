@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Applications | InternTrack</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* style.css sets display on buttons, which would
+           otherwise override the hidden attribute */
+        [hidden] {
+            display: none !important;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            column-gap: 20px;
+        }
+
+        .optional {
+            font-weight: normal;
+            color: #64748b;
+        }
+
+        .interview-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .interview-row input {
+            margin-top: 0;
+        }
+
+        .interview-row span {
+            flex: 1;
+            padding: 12px 0;
+        }
+
+        form button.small,
+        button.small {
+            width: auto;
+            margin-top: 0;
+            padding: 8px 14px;
+            font-size: 14px;
+        }
+
+        button.secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        button.secondary:hover {
+            background: #cbd5e1;
+        }
+
+        button.danger {
+            background: #dc2626;
+        }
+
+        button.danger:hover {
+            background: #b91c1c;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .form-actions button {
+            width: auto;
+            margin-top: 0;
+        }
+
+        #addInterviewButton {
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        th {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        td.actions {
+            white-space: nowrap;
+        }
+
+        td.actions button + button {
+            margin-left: 8px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .status-applied { background: #dbeafe; color: #1d4ed8; }
+        .status-interviewing { background: #fef3c7; color: #b45309; }
+        .status-offered { background: #dcfce7; color: #15803d; }
+        .status-rejected { background: #fee2e2; color: #b91c1c; }
+
+        .muted {
+            color: #64748b;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">InternTrack</div>
+        <div>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="applications.html">Applications</a>
+            <a href="status.html">Status Tracking</a>
+            <a href="#" id="logoutButton">Logout</a>
+        </div>
+    </nav>
+
+    <main class="dashboard" id="page" hidden>
+
+        <h1>My Applications</h1>
+        <p class="muted">Add, edit and delete your internship applications.</p>
+
+        <p id="message" class="message" role="status"></p>
+
+        <!-- FR-03, FR-04, FR-08: add and edit form -->
+        <section class="panel">
+            <h2 id="formTitle">Add Application</h2>
+
+            <form id="applicationForm" novalidate>
+                <div class="form-grid">
+                    <div>
+                        <label for="companyName">Company Name</label>
+                        <input type="text" id="companyName"
+                               maxlength="255" required>
+                    </div>
+
+                    <div>
+                        <label for="positionTitle">Position Title</label>
+                        <input type="text" id="positionTitle"
+                               maxlength="255" required>
+                    </div>
+
+                    <div>
+                        <label for="dateApplied">Date Applied</label>
+                        <input type="date" id="dateApplied" required>
+                    </div>
+
+                    <div>
+                        <label for="deadline">
+                            Deadline <span class="optional">(optional)</span>
+                        </label>
+                        <input type="date" id="deadline">
+                    </div>
+                </div>
+
+                <label>
+                    Interview Dates <span class="optional">(optional)</span>
+                </label>
+                <div id="interviewList"></div>
+                <button type="button" id="addInterviewButton"
+                        class="small secondary">
+                    + Add interview date
+                </button>
+
+                <div class="form-actions">
+                    <button type="submit" id="saveButton">
+                        Add Application
+                    </button>
+                    <button type="button" id="cancelEditButton"
+                            class="secondary" hidden>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Application list -->
+        <section class="panel">
+            <h2 id="listTitle">Your Applications</h2>
+
+            <p id="emptyList" class="muted" hidden>
+                No applications yet. Add your first one above.
+            </p>
+
+            <div class="table-wrap">
+                <table id="applicationTable" hidden>
+                    <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Position</th>
+                            <th>Status</th>
+                            <th>Date Applied</th>
+                            <th>Deadline</th>
+                            <th>Next Interview</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const message = document.getElementById('message');
+        const form = document.getElementById('applicationForm');
+        const interviewList = document.getElementById('interviewList');
+
+        // null when adding; the application's id when editing
+        let editingId = null;
+
+        // Saved interviews of the application being edited,
+        // and the ones the student removed before saving
+        let savedInterviews = [];
+        let removedInterviewIds = new Set();
+
+        // ---------- Helpers ----------
+
+        function showMessage(text, isSuccess = false) {
+            message.textContent = text;
+            message.className = isSuccess ? 'message success' : 'message';
+        }
+
+        function todayString() {
+            const now = new Date();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+
+            return `${now.getFullYear()}-${month}-${day}`;
+        }
+
+        // 'YYYY-MM-DD' -> readable date, without time zone shifts
+        function formatDate(value) {
+            if (!value) {
+                return '—';
+            }
+
+            const [year, month, day] = value.split('-').map(Number);
+
+            return new Date(year, month - 1, day)
+                .toLocaleDateString(undefined, { dateStyle: 'medium' });
+        }
+
+        function formatDateTime(value) {
+            if (!value) {
+                return '—';
+            }
+
+            return new Date(value).toLocaleString(undefined, {
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            });
+        }
+
+        // Sends a request and returns { response, data }.
+        // Goes back to the login page if the session has ended.
+        async function api(url, options = {}) {
+            if (options.body) {
+                options.headers = { 'Content-Type': 'application/json' };
+                options.body = JSON.stringify(options.body);
+            }
+
+            const response = await fetch(url, options);
+
+            if (response.status === 401) {
+                window.location.replace('login.html');
+                throw new Error('Not logged in');
+            }
+
+            const data = await response.json().catch(() => ({}));
+
+            return { response, data };
+        }
+
+        // ---------- Interview date rows ----------
+
+        function addNewInterviewRow(value = '') {
+            const row = document.createElement('div');
+            row.className = 'interview-row';
+
+            const input = document.createElement('input');
+            input.type = 'datetime-local';
+            input.className = 'new-interview';
+            input.value = value;
+            input.setAttribute('aria-label', 'Interview date and time');
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'small secondary';
+            removeButton.textContent = 'Remove';
+            removeButton.addEventListener('click', () => row.remove());
+
+            row.append(input, removeButton);
+            interviewList.appendChild(row);
+        }
+
+        function addSavedInterviewRow(interview) {
+            const row = document.createElement('div');
+            row.className = 'interview-row';
+
+            const text = document.createElement('span');
+            text.textContent = formatDateTime(interview.interview_date);
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'small secondary';
+            removeButton.textContent = 'Remove';
+            removeButton.addEventListener('click', () => {
+                removedInterviewIds.add(interview.id);
+                row.remove();
+            });
+
+            row.append(text, removeButton);
+            interviewList.appendChild(row);
+        }
+
+        // Returns ISO strings for the new interview inputs,
+        // or null if one of them is filled in incorrectly.
+        function readNewInterviewDates() {
+            const dates = [];
+
+            for (const input of
+                interviewList.querySelectorAll('.new-interview')) {
+
+                if (!input.value) {
+                    continue;
+                }
+
+                const date = new Date(input.value);
+
+                if (Number.isNaN(date.getTime())) {
+                    return null;
+                }
+
+                dates.push(date.toISOString());
+            }
+
+            return dates;
+        }
+
+        // ---------- Form modes ----------
+
+        function resetForm() {
+            editingId = null;
+            savedInterviews = [];
+            removedInterviewIds = new Set();
+
+            form.reset();
+            document.getElementById('dateApplied').value = todayString();
+            interviewList.replaceChildren();
+
+            document.getElementById('formTitle').textContent =
+                'Add Application';
+            document.getElementById('saveButton').textContent =
+                'Add Application';
+            document.getElementById('cancelEditButton').hidden = true;
+        }
+
+        async function startEdit(applicationId) {
+            try {
+                const { response, data } =
+                    await api(`/api/applications/${applicationId}`);
+
+                if (!response.ok) {
+                    showMessage(data.message || 'Unable to load application.');
+                    return;
+                }
+
+                editingId = data.id;
+                savedInterviews = data.interviews;
+                removedInterviewIds = new Set();
+
+                document.getElementById('companyName').value =
+                    data.company_name;
+                document.getElementById('positionTitle').value =
+                    data.position_title;
+                document.getElementById('dateApplied').value =
+                    data.date_applied;
+                document.getElementById('deadline').value =
+                    data.deadline || '';
+
+                interviewList.replaceChildren();
+                savedInterviews.forEach(addSavedInterviewRow);
+
+                document.getElementById('formTitle').textContent =
+                    `Edit Application: ${data.position_title} at ${data.company_name}`;
+                document.getElementById('saveButton').textContent =
+                    'Save Changes';
+                document.getElementById('cancelEditButton').hidden = false;
+
+                showMessage('');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            } catch (error) {
+                if (error.message !== 'Not logged in') {
+                    showMessage('Unable to connect to the server.');
+                }
+            }
+        }
+
+        // ---------- Save (add or edit) ----------
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const fields = {
+                company_name:
+                    document.getElementById('companyName').value.trim(),
+                position_title:
+                    document.getElementById('positionTitle').value.trim(),
+                date_applied:
+                    document.getElementById('dateApplied').value,
+                deadline:
+                    document.getElementById('deadline').value || null
+            };
+
+            // FR-03: company, position and date applied are required
+            if (!fields.company_name) {
+                showMessage('Company name is required.');
+                return;
+            }
+
+            if (!fields.position_title) {
+                showMessage('Position title is required.');
+                return;
+            }
+
+            if (!fields.date_applied) {
+                showMessage('Date applied is required.');
+                return;
+            }
+
+            const newInterviewDates = readNewInterviewDates();
+
+            if (newInterviewDates === null) {
+                showMessage('One of the interview dates is not valid.');
+                return;
+            }
+
+            try {
+                if (editingId === null) {
+                    const { response, data } = await api('/api/applications', {
+                        method: 'POST',
+                        body: { ...fields, interview_dates: newInterviewDates }
+                    });
+
+                    if (!response.ok) {
+                        showMessage(data.message || 'Unable to add application.');
+                        return;
+                    }
+
+                    resetForm();
+                    showMessage('Application added.', true);
+
+                } else {
+                    const id = editingId;
+
+                    const { response, data } =
+                        await api(`/api/applications/${id}`, {
+                            method: 'PUT',
+                            body: fields
+                        });
+
+                    if (!response.ok) {
+                        showMessage(data.message || 'Unable to save changes.');
+                        return;
+                    }
+
+                    // Apply interview changes after the main fields save
+                    const problems = [];
+
+                    for (const interviewId of removedInterviewIds) {
+                        const result = await api(
+                            `/api/applications/${id}/interviews/${interviewId}`,
+                            { method: 'DELETE' }
+                        );
+
+                        if (!result.response.ok) {
+                            problems.push(result.data.message);
+                        }
+                    }
+
+                    for (const interviewDate of newInterviewDates) {
+                        const result = await api(
+                            `/api/applications/${id}/interviews`,
+                            {
+                                method: 'POST',
+                                body: { interview_date: interviewDate }
+                            }
+                        );
+
+                        if (!result.response.ok) {
+                            problems.push(result.data.message);
+                        }
+                    }
+
+                    resetForm();
+
+                    if (problems.length > 0) {
+                        showMessage('Application saved, but some interview ' +
+                            'dates were not updated: ' + problems.join(' '));
+                    } else {
+                        showMessage('Changes saved.', true);
+                    }
+                }
+
+                await loadApplications();
+
+            } catch (error) {
+                if (error.message !== 'Not logged in') {
+                    showMessage('Unable to connect to the server.');
+                }
+            }
+        });
+
+        // ---------- Delete (FR-05) ----------
+
+        async function deleteApplication(application) {
+            const confirmed = window.confirm(
+                `Delete your ${application.position_title} application at ` +
+                `${application.company_name}?\n\nIts interview dates and ` +
+                'status history will also be deleted. This cannot be undone.'
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const { response, data } = await api(
+                    `/api/applications/${application.id}`,
+                    { method: 'DELETE' }
+                );
+
+                if (!response.ok) {
+                    showMessage(data.message || 'Unable to delete application.');
+                    return;
+                }
+
+                if (editingId === application.id) {
+                    resetForm();
+                }
+
+                showMessage('Application deleted.', true);
+                await loadApplications();
+
+            } catch (error) {
+                if (error.message !== 'Not logged in') {
+                    showMessage('Unable to connect to the server.');
+                }
+            }
+        }
+
+        // ---------- List ----------
+
+        function makeCell(text) {
+            const cell = document.createElement('td');
+            cell.textContent = text;
+            return cell;
+        }
+
+        function renderApplications(applications) {
+            const rows = document.getElementById('applicationRows');
+            rows.replaceChildren();
+
+            document.getElementById('listTitle').textContent =
+                `Your Applications (${applications.length})`;
+            document.getElementById('emptyList').hidden =
+                applications.length > 0;
+            document.getElementById('applicationTable').hidden =
+                applications.length === 0;
+
+            for (const application of applications) {
+                const row = document.createElement('tr');
+
+                const statusCell = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className =
+                    `status status-${application.status.toLowerCase()}`;
+                badge.textContent = application.status;
+                statusCell.appendChild(badge);
+
+                const actions = document.createElement('td');
+                actions.className = 'actions';
+
+                const editButton = document.createElement('button');
+                editButton.className = 'small';
+                editButton.textContent = 'Edit';
+                editButton.addEventListener('click',
+                    () => startEdit(application.id));
+
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'small danger';
+                deleteButton.textContent = 'Delete';
+                deleteButton.addEventListener('click',
+                    () => deleteApplication(application));
+
+                actions.append(editButton, deleteButton);
+
+                row.append(
+                    makeCell(application.company_name),
+                    makeCell(application.position_title),
+                    statusCell,
+                    makeCell(formatDate(application.date_applied)),
+                    makeCell(formatDate(application.deadline)),
+                    makeCell(formatDateTime(application.next_interview)),
+                    actions
+                );
+
+                rows.appendChild(row);
+            }
+        }
+
+        async function loadApplications() {
+            const { response, data } = await api('/api/applications');
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Unable to load applications.');
+            }
+
+            renderApplications(data);
+        }
+
+        // ---------- Buttons and start-up ----------
+
+        document.getElementById('addInterviewButton')
+            .addEventListener('click', () => addNewInterviewRow());
+
+        document.getElementById('cancelEditButton')
+            .addEventListener('click', () => {
+                resetForm();
+                showMessage('');
+            });
+
+        document.getElementById('logoutButton')
+            .addEventListener('click', async (event) => {
+                event.preventDefault();
+
+                try {
+                    const response = await fetch('/api/auth/logout', {
+                        method: 'POST'
+                    });
+
+                    if (response.ok) {
+                        window.location.replace('login.html');
+                    } else {
+                        throw new Error('Logout failed');
+                    }
+
+                } catch (error) {
+                    showMessage('Unable to log out. Please try again.');
+                }
+            });
+
+        async function start() {
+            resetForm();
+
+            try {
+                await loadApplications();
+                document.getElementById('page').hidden = false;
+
+            } catch (error) {
+                if (error.message !== 'Not logged in') {
+                    document.getElementById('page').hidden = false;
+                    showMessage('Unable to load your applications.');
+                }
+            }
+        }
+
+        start();
+    </script>
+
+</body>
+</html>
