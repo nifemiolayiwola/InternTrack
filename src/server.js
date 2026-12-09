@@ -8,6 +8,7 @@ const PgSession = require('connect-pg-simple')(session);
 const pool = require('./db');
 const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
+const applicationRoutes = require('./routes/applications');
 
 const app = express();
 
@@ -40,6 +41,8 @@ app.use(express.static(
 
 app.use('/api/auth', authRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/applications', applicationRoutes);
+
 app.get('/api/health', async (req, res) => {
     try {
         await pool.query('SELECT 1');
