@@ -214,6 +214,32 @@
         <!-- Application list -->
         <section class="panel">
             <h2 id="listTitle">Your Applications</h2>
+            <!-- FR-11: Search and filter applications -->
+            <div class="form-grid">
+                <div>
+                    <label for="searchInput">Search Applications</label>
+                    <input type="text" id="searchInput"
+                        placeholder="Search by company or position">
+                </div>
+
+                <div>
+                    <label for="statusFilter">Filter by Status</label>
+                    <select id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="Applied">Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offered">Offered</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" id="clearFiltersButton"
+                        class="secondary">
+                    Clear Filters
+                </button>
+            </div>
 
             <p id="emptyList" class="muted" hidden>
                 No applications yet. Add your first one above.
@@ -246,6 +272,8 @@
 
         // null when adding; the application's id when editing
         let editingId = null;
+        // FR-11: Store applications for search and filtering
+        let allApplications = [];
 
         // Saved interviews of the application being edited,
         // and the ones the student removed before saving
@@ -605,6 +633,10 @@
                 `Your Applications (${applications.length})`;
             document.getElementById('emptyList').hidden =
                 applications.length > 0;
+            document.getElementById('emptyList').textContent =
+                allApplications.length === 0
+                    ? 'No applications yet. Add your first one above.'
+                    : 'No applications match your search or filters.';
             document.getElementById('applicationTable').hidden =
                 applications.length === 0;
 
@@ -648,6 +680,26 @@
                 rows.appendChild(row);
             }
         }
+        // FR-11: Search by company or position and filter by status
+        function applyFilters() {
+            const search = document.getElementById('searchInput')
+                .value.trim().toLowerCase();
+
+            const status = document.getElementById('statusFilter').value;
+
+            const filteredApplications = allApplications.filter(application => {
+                const matchesSearch =
+                    application.company_name.toLowerCase().includes(search) ||
+                    application.position_title.toLowerCase().includes(search);
+
+                const matchesStatus =
+                    status === '' || application.status === status;
+
+                return matchesSearch && matchesStatus;
+            });
+
+            renderApplications(filteredApplications);
+        }
 
         async function loadApplications() {
             const { response, data } = await api('/api/applications');
@@ -656,10 +708,23 @@
                 throw new Error(data.message || 'Unable to load applications.');
             }
 
-            renderApplications(data);
+            allApplications = data;
+            applyFilters();
         }
 
         // ---------- Buttons and start-up ----------
+        document.getElementById('searchInput')
+            .addEventListener('input', applyFilters);
+
+        document.getElementById('statusFilter')
+            .addEventListener('change', applyFilters);
+
+        document.getElementById('clearFiltersButton')
+            .addEventListener('click', () => {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('statusFilter').value = '';
+                applyFilters();
+            });
 
         document.getElementById('addInterviewButton')
             .addEventListener('click', () => addNewInterviewRow());
