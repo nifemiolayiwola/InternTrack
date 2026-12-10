@@ -56,6 +56,22 @@
 
         </div>
 
+        <section class="reminders" aria-labelledby="remindersHeading">
+            <h2 id="remindersHeading">Upcoming Reminders</h2>
+            <p class="reminders-note">
+                Application deadlines and interviews in the next 7 days.
+            </p>
+
+            <ul class="reminder-list" id="reminderList"></ul>
+
+            <p class="reminders-empty" id="remindersEmpty" hidden>
+                No deadlines or interviews in the next 7 days.
+            </p>
+
+            <p class="message" id="remindersMessage" role="status"></p>
+
+            <a href="applications.html">View all applications</a>
+        </section>
 
     </main>
 
@@ -143,12 +159,118 @@
                 }
             });
 
+        // FR-09: Upcoming deadlines and interviews (next 7 days)
+        function describeDaysLeft(days) {
+            if (days === 0) {
+                return 'Today';
+            }
+
+            if (days === 1) {
+                return 'Tomorrow';
+            }
+
+            return 'In ' + days + ' days';
+        }
+
+        function formatReminderDate(reminder) {
+            if (reminder.type === 'Interview' && reminder.interview_at) {
+                return new Date(reminder.interview_at).toLocaleString([], {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit'
+                });
+            }
+
+            // Deadlines are plain dates, so build them in local time
+            // to avoid shifting a day with the time zone.
+            const [year, month, day] = reminder.due_date
+                .split('-').map(Number);
+
+            return new Date(year, month - 1, day).toLocaleDateString([], {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function renderReminder(reminder) {
+            const item = document.createElement('li');
+            item.className = 'reminder-item';
+
+            const badge = document.createElement('span');
+            badge.className = 'reminder-type reminder-type-' +
+                reminder.type.toLowerCase();
+            badge.textContent = reminder.type;
+
+            const details = document.createElement('div');
+            details.className = 'reminder-details';
+
+            const title = document.createElement('strong');
+            title.textContent = reminder.company_name + ' - ' +
+                reminder.position_title;
+
+            const when = document.createElement('span');
+            when.className = 'reminder-when';
+            when.textContent = formatReminderDate(reminder);
+
+            details.append(title, when);
+
+            const daysLeft = document.createElement('span');
+            daysLeft.className = 'reminder-days';
+            daysLeft.textContent = describeDaysLeft(reminder.days_until);
+
+            item.append(badge, details, daysLeft);
+
+            return item;
+        }
+
+        async function loadReminders() {
+            const list = document.getElementById('reminderList');
+            const empty = document.getElementById('remindersEmpty');
+            const remindersMessage =
+                document.getElementById('remindersMessage');
+
+            list.replaceChildren();
+            empty.hidden = true;
+            remindersMessage.textContent = '';
+
+            try {
+                const response = await fetch('/api/reminders/upcoming');
+
+                // loadDashboard() handles the redirect to login.
+                if (response.status === 401) {
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Unable to load reminders');
+                }
+
+                const data = await response.json();
+
+                if (data.reminders.length === 0) {
+                    empty.hidden = false;
+                    return;
+                }
+
+                list.append(...data.reminders.map(renderReminder));
+
+            } catch (error) {
+                remindersMessage.textContent =
+                    'Unable to load reminders. Please try again.';
+            }
+        }
+
         loadDashboard();
+        loadReminders();
 
         window.addEventListener('pageshow', (event) => {
             if (event.persisted) {
                 document.getElementById('dashboard').hidden = true;
                 loadDashboard();
+                loadReminders();
             }
         });
     </script>
