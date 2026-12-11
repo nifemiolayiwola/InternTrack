@@ -148,3 +148,75 @@ a {
     color: #2563eb;
     margin-top: 15px;
 }
+/* FR-09: Upcoming reminders on the dashboard */
+.reminders {
+    background: white;
+    padding: 25px 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.reminders h2 {
+    margin-top: 0;
+    margin-bottom: 6px;
+}
+
+.reminders-note,
+.reminders-empty {
+    color: #64748b;
+}
+
+.reminder-list {
+    list-style: none;
+    margin: 20px 0;
+    padding: 0;
+}
+
+.reminder-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid #e2e8f0;
+}
+
+.reminder-item:last-child {
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.reminder-type {
+    min-width: 90px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.reminder-type-deadline {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.reminder-type-interview {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.reminder-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+}
+
+.reminder-when {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.reminder-days {
+    font-weight: bold;
+    color: #14213d;
+    white-space: nowrap;
+}

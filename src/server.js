@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const statusRoutes = require('./routes/status');
 const dashboardRoutes = require('./routes/dashboard');
 const applicationRoutes = require('./routes/applications');
+const reminderRoutes = require('./routes/reminders');
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/status', statusRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/applications', applicationRoutes);
+app.use('/api/reminders', reminderRoutes);
 
 app.get('/api/health', async (req, res) => {
     try {

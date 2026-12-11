@@ -79,6 +79,30 @@ function agent() {
     check('QR-02 B dashboard isolated', (await b('GET', '/api/dashboard/summary')).d.total_applications === 0);
     // FR-05 (API half; the confirm prompt is client-side)
     check('FR-05 delete', (await a('DELETE', `/api/applications/${id}`)).s === 200 && (await a('GET', `/api/applications/${id}`)).s === 404);
+    // FR-09: reminders for deadlines and interviews in the next 7 days.
+    // Dates come from the database clock so the window matches the server.
+    const rs = agent();
+    await rs('POST', '/api/auth/register', { email: `r${ts}@t.io`, password: '12345678' });
+    await rs('POST', '/api/auth/login', { email: `r${ts}@t.io`, password: '12345678' });
+    const day = async (n) => (await pool.query(`SELECT to_char(CURRENT_DATE + $1::integer, 'YYYY-MM-DD') AS d`, [n])).rows[0].d;
+    const at = async (interval) => (await pool.query(`SELECT to_char((NOW() + $1::interval) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS t`, [interval])).rows[0].t;
+    for (const [name, offset] of [['D3', 3], ['D10', 10], ['D0', 0], ['D7', 7], ['D8', 8], ['Dpast', -1]]) {
+        await rs('POST', '/api/applications', { company_name: name, position_title: 'Intern', date_applied: await day(-14), deadline: await day(offset) });
+    }
+    await rs('POST', '/api/applications', {
+        company_name: 'Iv', position_title: 'Intern', date_applied: await day(-14),
+        interview_dates: [await at('2 days'), await at('9 days'), await at('-1 hour')]
+    });
+    const rem = await rs('GET', '/api/reminders/upcoming');
+    const deadlines = rem.d.reminders.filter(x => x.type === 'Deadline').map(x => x.company_name).sort();
+    const interviews = rem.d.reminders.filter(x => x.type === 'Interview');
+    check('FR-09 3-day deadline shown, 10-day hidden', deadlines.includes('D3') && !deadlines.includes('D10'));
+    check('FR-09 window is today..today+7', JSON.stringify(deadlines) === JSON.stringify(['D0', 'D3', 'D7']), JSON.stringify(deadlines));
+    check('FR-09 only the interview within 7 days shown', interviews.length === 1 && interviews[0].days_until === 2, JSON.stringify(interviews.map(x => x.days_until)));
+    const days = rem.d.reminders.map(x => x.days_until);
+    check('FR-09 sorted soonest first', days.every((d, i) => i === 0 || days[i - 1] <= d), JSON.stringify(days));
+    check('FR-09 / QR-02 other student sees none', (await b('GET', '/api/reminders/upcoming')).d.reminders.length === 0);
+    check('FR-09 unauth reminders 401', (await agent()('GET', '/api/reminders/upcoming')).s === 401);
     // Logout
     await a('POST', '/api/auth/logout');
     check('logout ends session', (await a('GET', '/api/auth/me')).s === 401);
