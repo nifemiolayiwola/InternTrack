@@ -28,6 +28,9 @@ function agent() {
     // FR-01
     check('FR-01 7-char pw rejected', (await a('POST', '/api/auth/register', { email: `a${ts}@t.io`, password: '1234567' })).s === 400);
     check('FR-01 8-char pw accepted', (await a('POST', '/api/auth/register', { email: `a${ts}@t.io`, password: '12345678' })).s === 201);
+    check('FR-01 duplicate email rejected', (await a('POST', '/api/auth/register', { email: `a${ts}@t.io`, password: '12345678' })).s === 409);
+    check('FR-01 invalid email rejected', (await a('POST', '/api/auth/register', { email: 'not-an-email', password: '12345678' })).s === 400);
+    check('FR-01 >72-byte pw rejected', (await a('POST', '/api/auth/register', { email: `long${ts}@t.io`, password: 'x'.repeat(73) })).s === 400);
     await b('POST', '/api/auth/register', { email: `b${ts}@t.io`, password: '12345678' });
     // FR-02
     check('FR-02 wrong pw denied', (await a('POST', '/api/auth/login', { email: `a${ts}@t.io`, password: 'wrongpass' })).s === 401);
@@ -38,27 +41,41 @@ function agent() {
     check('QR-03 bcrypt hash stored', /^\$2[aby]\$\d{2}\$/.test(u.rows[0].password_hash) && u.rows[0].password_hash !== '12345678');
     // FR-03
     check('FR-03 blank company rejected', (await a('POST', '/api/applications', { company_name: ' ', position_title: 'SWE', date_applied: '2026-11-01' })).s === 400);
+    check('FR-03 blank position rejected', (await a('POST', '/api/applications', { company_name: 'Acme', position_title: ' ', date_applied: '2026-11-01' })).s === 400);
+    check('FR-03 invalid date rejected', (await a('POST', '/api/applications', { company_name: 'Acme', position_title: 'SWE', date_applied: '2026-02-30' })).s === 400);
     const c = await a('POST', '/api/applications', {
         company_name: 'Acme', position_title: 'SWE Intern', date_applied: '2026-11-01',
         deadline: '2026-12-20', interview_dates: ['2026-12-15T14:00:00.000Z', '2026-12-18T15:00:00.000Z']
     });
     check('FR-03 create', c.s === 201);
+    check('UC-01 duplicate application rejected', (await a('POST', '/api/applications', { company_name: 'acme', position_title: 'swe intern', date_applied: '2026-11-01' })).s === 409);
     const id = c.d.application.id;
     // FR-06 default
     check('FR-06 default Applied', c.d.application.status === 'Applied');
     // FR-08
     const got = await a('GET', `/api/applications/${id}`);
     check('FR-08 deadline + 2 interviews persisted', got.d.deadline === '2026-12-20' && got.d.interviews.length === 2);
+    const addInt = await a('POST', `/api/applications/${id}/interviews`, { interview_date: '2026-12-22T16:00:00.000Z' });
+    const extraIntId = addInt.d && addInt.d.interview && addInt.d.interview.id;
+    check('FR-08 add interview persists', addInt.s === 201 && (await a('GET', `/api/applications/${id}`)).d.interviews.length === 3);
+    check('QR-02 cross-account delete interview denied', (await b('DELETE', `/api/applications/${id}/interviews/${extraIntId}`)).s === 404);
+    check('FR-08 delete interview persists', (await a('DELETE', `/api/applications/${id}/interviews/${extraIntId}`)).s === 200 && (await a('GET', `/api/applications/${id}`)).d.interviews.length === 2);
     // FR-04
+    check('FR-06 PUT cannot bypass status tracking', (await a('PUT', `/api/applications/${id}`, { company_name: 'Acme', position_title: 'Backend Intern', date_applied: '2026-11-01', status: 'Offered' })).s === 400);
     await a('PUT', `/api/applications/${id}`, { company_name: 'Acme', position_title: 'Backend Intern', date_applied: '2026-11-01', deadline: '2026-12-20' });
     check('FR-04 edit persists', (await a('GET', `/api/applications/${id}`)).d.position_title === 'Backend Intern');
     // FR-06 invalid status
     check('FR-06 invalid status rejected', (await a('PATCH', `/api/status/${id}`, { status: 'Ghosted' })).s === 400);
+    check('FR-07 invalid status adds no history', (await a('GET', `/api/status/${id}/history`)).d.length === 0);
     // FR-07
     await a('PATCH', `/api/status/${id}`, { status: 'Interviewing' });
     await a('PATCH', `/api/status/${id}`, { status: 'Offered' });
     const h = await a('GET', `/api/status/${id}/history`);
     check('FR-07 two history entries', h.d.length === 2 && h.d.some(e => e.previous_status === 'Applied' && e.new_status === 'Interviewing'), JSON.stringify(h.d.map(e => e.new_status)));
+    check('UC-02 A1 same status rejected without history', (await a('PATCH', `/api/status/${id}`, { status: 'Offered' })).s === 400 && (await a('GET', `/api/status/${id}/history`)).d.length === 2);
+    check('P2 Q1 backward status move allowed', (await a('PATCH', `/api/status/${id}`, { status: 'Interviewing' })).s === 200 && (await a('GET', `/api/status/${id}/history`)).d.length === 3);
+    await a('PATCH', `/api/status/${id}`, { status: 'Offered' });
+    check('Invalid application IDs rejected', (await a('GET', '/api/applications/0')).s === 400 && (await a('GET', '/api/applications/abc')).s === 400);
     // FR-10
     for (const [p, st] of [['P2', 'Interviewing'], ['P3', 'Rejected'], ['P4', null]]) {
         const r = await a('POST', '/api/applications', { company_name: 'Co' + p, position_title: p, date_applied: '2026-11-02' });
